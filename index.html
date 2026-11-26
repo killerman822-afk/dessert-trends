@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dessert Trends</title>
+<style>
+  :root { --bg:#fff8f3; --card:#fff; --text:#2b2220; --muted:#8a7b76; --accent:#e0457b; --line:#f0e3dc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1b1514; --card:#261e1d; --text:#f5ebe7; --muted:#a39590; --accent:#ff6b9d; --line:#3a2f2d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--text); padding:16px; max-width:640px; margin:0 auto; }
+  h1 { font-size:22px; margin:8px 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:14px; }
+  .bar { display:flex; gap:8px; margin-bottom:16px; }
+  select, button { font-size:16px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); }
+  button { background:var(--accent); color:#fff; border:none; font-weight:600; flex:1; }
+  .card { display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px; margin-bottom:10px; text-decoration:none; color:inherit; }
+  .card img { width:88px; height:88px; object-fit:cover; border-radius:10px; flex-shrink:0; background:var(--line); }
+  .rank { font-weight:700; color:var(--accent); font-size:13px; }
+  .t { font-size:14px; line-height:1.3; margin:2px 0 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .m { font-size:13px; color:var(--muted); }
+  .m b { color:var(--text); }
+  .msg { text-align:center; color:var(--muted); padding:30px 10px; }
+</style>
+</head>
+<body>
+  <h1>🍰 Dessert Trends</h1>
+  <div class="sub">Какие десерты растут в YouTube Shorts (США, англ.)</div>
+  <div class="bar">
+    <select id="days">
+      <option value="7">7 дней</option>
+      <option value="14">14 дней</option>
+      <option value="30" selected>30 дней</option>
+    </select>
+    <button id="go">Обновить</button>
+  </div>
+  <div id="list"></div>
+
+<script>
+const list = document.getElementById("list");
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"K" : String(n);
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function load() {
+  list.innerHTML = '<div class="msg">Загружаю, это занимает несколько секунд…</div>';
+  try {
+    const r = await fetch("/api/trends?days=" + document.getElementById("days").value);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Ошибка");
+    list.innerHTML = d.videos.map((v, i) => `
+      <a class="card" href="${v.url}" target="_blank" rel="noopener">
+        <img src="${v.thumb}" alt="">
+        <div>
+          <div class="rank">#${i + 1}</div>
+          <div class="t">${esc(v.title)}</div>
+          <div class="m"><b>${fmt(v.viewsPerDay)}</b> просмотров в день</div>
+          <div class="m">${fmt(v.views)} всего · ${v.ageDays} дн · ${esc(v.channel)}</div>
+        </div>
+      </a>`).join("") || '<div class="msg">Ничего не найдено</div>';
+  } catch (e) {
+    list.innerHTML = '<div class="msg">Ошибка: ' + esc(e.message) + '</div>';
+  }
+}
+document.getElementById("go").onclick = load;
+load();
+</script>
+</body>
+</html>
